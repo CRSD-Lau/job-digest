@@ -103,10 +103,22 @@ def process_postings(raw_postings: list[dict], dry_run: bool) -> dict:
 
 def send_digest_email(report_path: str, week: str, gmail_user: str, gmail_pass: str, recipients: list[str] | None = None, source_count: int = 0) -> None:
     import markdown as md_lib
+    import nh3
     import re as _re
 
     body_md = Path(report_path).read_text(encoding="utf-8")
-    body_html = md_lib.markdown(body_md, extensions=["tables", "nl2br"])
+    # Collector and email-alert content can flow into the rendered Markdown.
+    # Sanitize the converted fragment before adding the trusted email layout.
+    body_html = nh3.clean(
+        md_lib.markdown(body_md, extensions=["tables", "nl2br"]),
+        tags={
+            "a", "blockquote", "br", "code", "em", "h1", "h2", "h3", "hr",
+            "li", "ol", "p", "pre", "strong", "table", "tbody", "td", "th",
+            "thead", "tr", "ul",
+        },
+        attributes={"a": {"href", "title"}},
+        url_schemes={"http", "https"},
+    )
 
     # Pull headline stats from markdown for the hero strip
     total_m   = _re.search(r'\*\*(\d+)\*\* relevant', body_md)

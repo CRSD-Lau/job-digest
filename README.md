@@ -62,3 +62,9 @@ These stay local and are intentionally ignored:
 - `logs/`
 - `reports/*.md`
 - `reports/*.html`
+
+## Dependency maintenance
+
+- Review changes to the pinned requirements on both Python versions in CI. Run `python -m unittest discover -s tests -v` before merging.
+- The unit suite can run without invoking the weekly workflow or sending email.
+- Collectors use normal HTTPS certificate verification. The digest escapes source fields in Markdown and sanitizes converted HTML before email delivery.

@@ -56,8 +56,7 @@ def fetch(config: dict) -> list[dict]:
     postings = []
 
     try:
-        # verify=False handles Windows SSL cert store issues with PeopleSoft certs
-        with httpx.Client(timeout=30, follow_redirects=True, verify=False) as client:
+        with httpx.Client(timeout=30, follow_redirects=True) as client:
             resp = client.get(url, headers=HEADERS)
             resp.raise_for_status()
     except Exception as e:

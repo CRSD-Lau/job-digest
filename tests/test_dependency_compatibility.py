@@ -75,6 +75,27 @@ class DependencyCompatibilityTests(unittest.TestCase):
             smtp.assert_called_once()
             smtp.return_value.__enter__.return_value.sendmail.assert_called_once()
 
+    def test_email_drops_unsafe_markup_and_non_web_links(self):
+        from email import message_from_string
+
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "digest.md"
+            report.write_text(
+                "# Digest\n\n**1** relevant\n\n[Website](https://example.org/)\n\n"
+                '<a href="file:///local-only" data-custom="discard">Local file</a>',
+                encoding="utf-8",
+            )
+            with patch.object(run_weekly.smtplib, "SMTP") as smtp:
+                run_weekly.send_digest_email(str(report), "2026-W45", "test@example.invalid", "test-only")
+            payload = smtp.return_value.__enter__.return_value.sendmail.call_args.args[-1]
+            body = message_from_string(payload)
+            html = next(part.get_payload(decode=True).decode() for part in body.walk()
+                        if part.get_content_type() == "text/html")
+            self.assertIn('href="https://example.org/"', html)
+            self.assertIn("Local file", html)
+            self.assertNotIn("file:///local-only", html)
+            self.assertNotIn("data-custom", html)
+
     def test_failed_database_write_rolls_back_and_closes(self):
         with tempfile.TemporaryDirectory() as tmp:
             database = str(Path(tmp) / "jobs.db")

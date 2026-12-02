@@ -56,7 +56,7 @@ def _compute_deltas(curr: dict, prev: dict) -> list[dict]:
 
 def generate(data: dict, reports_dir: str) -> str:
     templates_dir = Path(__file__).parent.parent / "templates"
-    env = Environment(loader=FileSystemLoader(str(templates_dir)), autoescape=False)
+    env = Environment(loader=FileSystemLoader(str(templates_dir)), autoescape=True)
     template = env.get_template("digest.md.jinja")
 
     grouped_new = _group_by_category(data["new_relevant"])
